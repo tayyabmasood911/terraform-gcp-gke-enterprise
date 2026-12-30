@@ -2,7 +2,6 @@
 
 <div align="center">
 
-[![Status](https://img.shields.io/badge/status-production--ready-brightgreen?style=for-the-badge&logo=git)]()
 [![Domain](https://img.shields.io/badge/domain-Kubernetes--%26--Enterprise--Cloud-blueviolet?style=for-the-badge)]()
 [![Terraform](https://img.shields.io/badge/Terraform-1.6%2B-7B42BC?style=for-the-badge&logo=terraform)](https://www.terraform.io)
 [![GKE Enterprise](https://img.shields.io/badge/Google%20Cloud-GKE%20Enterprise-4285F4?style=for-the-badge&logo=google-cloud)](https://cloud.google.com/kubernetes-engine)
@@ -18,7 +17,7 @@
 
 ## 📋 Executive Overview
 
-**terraform-gcp-gke-enterprise** provides an enterprise-standard, production-ready Google Kubernetes Engine (GKE) platform built with HashiCorp Terraform. Aligned with Google Cloud Architecture Framework guidelines, this repository provisions a private GKE cluster utilizing **Datapath V2 (Cilium eBPF networking)**, **Workload Identity Federation**, **Shielded GKE Nodes with Secure Boot**, auto-scaling worker pools, Cloud NAT private egress, and integrated Cloud Operations monitoring.
+**terraform-gcp-gke-enterprise** provides an Google Kubernetes Engine (GKE) platform built with HashiCorp Terraform. Aligned with Google Cloud Architecture Framework guidelines, this repository provisions a private GKE cluster utilizing **Datapath V2 (Cilium eBPF networking)**, **Workload Identity Federation**, **Shielded GKE Nodes with Secure Boot**, auto-scaling worker pools, Cloud NAT private egress, and integrated Cloud Operations monitoring.
 
 ### Key Architectural Tenets
 - **Datapath V2 (In-Kernel eBPF):** Replaces legacy `kube-proxy` iptables rules with Linux kernel eBPF packet routing for lower overhead and built-in NetworkPolicy enforcement.
