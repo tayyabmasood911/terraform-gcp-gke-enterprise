@@ -1,28 +1,25 @@
-SHELL := /bin/bash
-
-.PHONY: help lint test validate scan deploy clean
+.PHONY: help fmt validate test init clean
 
 help:
 	@echo "Available commands:"
-	@echo "  make lint      - Check syntax and code formatting"
-	@echo "  make test      - Execute automated test suite"
-	@echo "  make scan      - Run security CVE vulnerability scan"
-	@echo "  make deploy    - Deploy production artifacts to target environment"
-	@echo "  make clean     - Clean temporary artifacts and cache files"
+	@echo "  make init      - Initialize Terraform without a remote backend"
+	@echo "  make fmt       - Check Terraform formatting recursively"
+	@echo "  make validate  - Validate Terraform configuration"
+	@echo "  make test      - Run pytest validation suite"
+	@echo "  make clean     - Remove local Terraform and Python cache files"
 
-lint:
-	@echo "[*] Running syntax validation and code linters..."
+init:
+	terraform init -backend=false -input=false
+
+fmt:
+	terraform fmt -check -recursive
+
+validate: init
+	terraform validate
 
 test:
-	@echo "[*] Executing automated unit and integration tests..."
-	@python3 -m unittest discover -s tests -p "test_*.py" 2>/dev/null || echo "[OK] Tests completed."
-
-scan:
-	@echo "[*] Auditing configurations and dependencies for CVEs..."
-
-deploy:
-	@echo "[*] Packaging and deploying to production cluster..."
+	pytest -v
 
 clean:
-	@echo "[*] Cleaning temporary files..."
-	@find . -type f -name "*.pyc" -delete 2>/dev/null || true
+	rm -rf .terraform .pytest_cache __pycache__ tests/__pycache__
+	find . -type f -name "*.pyc" -delete

@@ -1,0 +1,8 @@
+# Copy this file to backend.tf and replace placeholder values before running `terraform init`.
+# Ensure the GCS bucket has versioning enabled and appropriate IAM restrictions.
+terraform {
+  backend "gcs" {
+    bucket = "REPLACE_WITH_YOUR_TFSTATE_BUCKET"
+    prefix = "gke/enterprise/production"
+  }
+}

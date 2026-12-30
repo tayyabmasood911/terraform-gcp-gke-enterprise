@@ -64,6 +64,25 @@ variable "master_ipv4_cidr_block" {
   default     = "172.16.0.0/28"
 }
 
+variable "master_authorized_networks" {
+  description = "List of CIDR blocks authorized to access the GKE control plane endpoint (do not use 0.0.0.0/0)"
+  type = list(object({
+    cidr_block   = string
+    display_name = string
+  }))
+  default = [
+    {
+      cidr_block   = "10.0.0.0/8"
+      display_name = "Private RFC1918 Admin Network"
+    }
+  ]
+
+  validation {
+    condition     = alltrue([for n in var.master_authorized_networks : n.cidr_block != "0.0.0.0/0"])
+    error_message = "master_authorized_networks must not allow 0.0.0.0/0. Specify explicit corporate VPN, bastion, or CI runner CIDRs."
+  }
+}
+
 variable "release_channel" {
   description = "GKE auto-upgrade release channel (RAPID, REGULAR, STABLE)"
   type        = string

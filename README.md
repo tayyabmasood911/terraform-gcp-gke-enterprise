@@ -21,9 +21,9 @@
 **terraform-gcp-gke-enterprise** provides an enterprise-standard, production-ready Google Kubernetes Engine (GKE) platform built with HashiCorp Terraform. Aligned with Google Cloud Architecture Framework guidelines, this repository provisions a private GKE cluster utilizing **Datapath V2 (Cilium eBPF networking)**, **Workload Identity Federation**, **Shielded GKE Nodes with Secure Boot**, auto-scaling worker pools, Cloud NAT private egress, and integrated Cloud Operations monitoring.
 
 ### Key Architectural Tenets
-- **Datapath V2 (In-Kernel eBPF):** Replaces legacy `kube-proxy` iptables loops with high-performance Linux kernel eBPF packet routing, reducing latency by up to 35% and enhancing observability.
+- **Datapath V2 (In-Kernel eBPF):** Replaces legacy `kube-proxy` iptables rules with Linux kernel eBPF packet routing for lower overhead and built-in NetworkPolicy enforcement.
 - **Zero Static Service Account Keys:** Eliminates Google Cloud Service Account JSON keys through bidirectional Workload Identity Federation with Kubernetes Service Accounts.
-- **Private Topology & Cloud NAT:** Control plane and worker nodes reside strictly in private RFC 1918 address space. Outbound Internet access is managed elastically via Cloud NAT.
+- **Private Nodes & Restricted Control Plane:** Worker nodes run without external IP addresses and reach the internet via Cloud NAT. The control plane endpoint uses `master_authorized_networks_config` (defaulting to RFC 1918 `10.0.0.0/8`, never `0.0.0.0/0`); set `enable_private_endpoint = true` in `cluster.tf` for a private-only API endpoint.
 - **Shielded Node Cryptographic Attestation:** Node compute instances run with UEFI Secure Boot and virtual Trusted Platform Module (vTPM) integrity monitoring against kernel tampering.
 
 ---
@@ -40,7 +40,7 @@ The diagram below details the private VPC topology, Datapath V2 eBPF data plane,
 
 | Capability | Specification | Architectural Value |
 | :--- | :--- | :--- |
-| **Private Cluster Endpoint** | Private nodes with custom `/28` master CIDR | Completely shields Kubernetes API server from public exposure |
+| **Private Cluster & Authorized Networks** | Private nodes, custom `/28` master CIDR, configurable `master_authorized_networks` | Keeps nodes off the public internet and restricts API server access (set `enable_private_endpoint = true` for private-only endpoint) |
 | **Datapath V2 eBPF** | Advanced Datapath powered by Cilium | Native Kubernetes NetworkPolicy enforcement in kernel without connection tracking limits |
 | **Workload Identity** | `project.svc.id.goog` identity pool | Secure least-privilege token issuance for Google Cloud APIs (Cloud Storage, Secret Manager) |
 | **Shielded GKE Nodes** | Secure Boot + vTPM + Integrity Monitoring | Hardware-root-of-trust protection against unauthorized kernel modifications |
@@ -60,11 +60,11 @@ terraform-gcp-gke-enterprise/
 │   └── production.env.example     # Environment template for automation tooling
 ├── docs/
 │   └── architecture.svg           # High-clarity vector architecture visual (White theme)
-├── scripts/
-│   └── healthcheck.sh             # Runtime cluster healthcheck script
 ├── tests/
 │   └── test_validation.py         # Automated pytest test validation suite
 ├── .gitattributes                 # Linguist overrides and line ending standardization
+├── .gitignore                     # Ignore state, tfvars, and local caches
+├── backend.tf.example             # Remote GCS state backend template
 ├── LICENSE                        # MIT License
 ├── Makefile                       # Developer lifecycle command targets
 ├── cluster.tf                     # GKE Enterprise cluster, Datapath V2, and Addons
@@ -97,10 +97,13 @@ git clone https://github.com/tayyabmasood911/terraform-gcp-gke-enterprise.git
 cd terraform-gcp-gke-enterprise
 ```
 
-### Step 2: Configure Variables
+### Step 2: Configure Remote State & Variables
 ```bash
+cp backend.tf.example backend.tf
+# Replace placeholder GCS bucket values in backend.tf
+
 cp terraform.tfvars.example terraform.tfvars
-# Update project_id and region to match your GCP project
+# Update project_id, region, and master_authorized_networks CIDRs to match your environment
 ```
 
 ### Step 3: Initialize Terraform
@@ -140,6 +143,7 @@ kubectl get nodes -o wide
 | `pods_cidr` | `string` | `"10.4.0.0/14"` | Secondary IP range for Pod addresses |
 | `services_cidr` | `string` | `"10.8.0.0/20"` | Secondary IP range for Service ClusterIPs |
 | `master_ipv4_cidr_block` | `string` | `"172.16.0.0/28"` | Private control plane address range |
+| `master_authorized_networks` | `list(object)` | `[{ cidr_block = "10.0.0.0/8", display_name = "Private RFC1918 Admin Network" }]` | Authorized CIDRs for API server access (`0.0.0.0/0` rejected by validation) |
 | `release_channel` | `string` | `"REGULAR"` | GKE auto-upgrade channel |
 | `system_node_count` | `number` | `3` | Base nodes in system pool |
 | `workload_node_min_count`| `number` | `3` | Minimum nodes in autoscaling workload pool |
@@ -159,10 +163,10 @@ make test
 pytest tests/test_validation.py -v
 ```
 
-### Healthcheck Script
-Run the automated runtime health check:
+For Terraform formatting and validation:
 ```bash
-bash scripts/healthcheck.sh
+make fmt
+make validate
 ```
 
 ---
